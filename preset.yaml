@@ -1,0 +1,38 @@
+description: Discover web parameters and run nuclei headless to detect popped xss, limited to just GET-based xss vulnerabilities.
+
+module_dirs:
+  - /change/to/path/to/bbot-module-xsspop
+
+modules:
+  - httpx
+  - xsspop
+  - paramminer_getparams
+  - reflected_parameters
+  - portfilter
+
+config:
+  url_querystring_remove: False
+  url_querystring_collapse: False
+  modules:
+    xsspop:
+      # Process multiple FINDING events in parallel (3 concurrent nuclei instances)
+      module_threads: 3
+      # Current: 10 payloads × 2s timeout + 10s buffer  = 30s
+      module_timeout: 30
+      # timeout for the nuclei waitdialog
+      xss_dialog_timeout: 2s
+      # Chrome options (uncomment as needed)
+      headless_options:
+        - --ignore-certificate-errors
+
+    # # Rate limiting inherited from nuclei module (optional)
+    # nuclei:
+    #   ratelimit: 100
+    #   concurrency: 25
+    #   batch_size: 10
+
+conditions:
+  - |
+    {% if config.web.spider_distance == 0 %}
+      {{ warn("The xsspop preset works much better with spider enabled! Consider adding 'spider' or 'spider-intense' preset.") }}
+    {% endif %}
