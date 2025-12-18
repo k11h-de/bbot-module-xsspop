@@ -222,12 +222,10 @@ class xsspop(BaseModule):
 
                 # Build description
                 description = f"Confirmed XSS vulnerability detected via headless browser alert dialog. "
-                description += f"Template: {template_id}. "
                 if matcher_name:
                     description += f"Matcher: {matcher_name}. "
                 if extracted:
                     description += f"Successful payload: {', '.join(extracted)}. "
-                description += f"Original finding from reflected_parameters: {parent_event.data.get('description', 'N/A')}"
 
                 vuln_data = {
                     "severity": severity,
