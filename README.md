@@ -8,6 +8,8 @@
 
 A BBOT module that validates findings from the reflected_parameter module by testing XSS payloads using Nuclei's headless browser detection. Checks unconfirmed FINDING events and turns them into confirmed HIGH severity VULNERABILITY events when XSS alert pops.
 
+![screenshot](screen.png)
+
 ## Overview
 
 **xsspop** consumes FINDING events from the `reflected_parameters` module and uses Nuclei with headless browser testing to confirm whether reflected parameters are actually exploitable for XSS attacks. It tests multiple XSS payloads and only emits VULNERABILITY events when an alert dialog is successfully triggered in a headless browser.
