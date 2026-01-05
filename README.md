@@ -94,8 +94,8 @@ bbot -p ./preset.yaml -t example.com -c modules.xsspop.module_timeout=60
 # Increase parallel threads
 bbot -p ./preset.yaml -t example.com -c modules.xsspop.module_threads=5
 
-# Adjust rate limiting (inherited by xsspop)
-bbot -p ./preset.yaml -t example.com -c modules.nuclei.ratelimit=50
+# Adjust headless rate limiting
+bbot -p ./preset.yaml -t example.com -c modules.xsspop.headless_bulk_size=5
 ```
 
 ## Configuration Options
@@ -104,33 +104,25 @@ bbot -p ./preset.yaml -t example.com -c modules.nuclei.ratelimit=50
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `module_threads` | 3 | Number of parallel nuclei instances |
-| `module_timeout` | 30 | Timeout in seconds per URL (adjust based on payload count) |
+| `module_threads` | 3 | Number of parallel nuclei instances (BBOT universal option) |
+| `module_timeout` | 30 | Timeout in seconds per URL (BBOT universal option) |
+| `headless_bulk_size` | 10 | Maximum number of hosts analyzed in parallel per template |
+| `headless_concurrency` | 10 | Maximum number of headless templates executed in parallel |
+| `page_timeout` | 20 | Seconds to wait for each page to load in headless mode |
 | `xss_dialog_timeout` | 2s | Max time to wait for alert dialog in nuclei template |
 | `headless_options` | [] | Additional Chrome options for headless mode (see Chrome Options below) |
-
-### Inherited from Nuclei Module
-
-The xsspop module inherits rate limiting settings from the nuclei module configuration:
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `nuclei.ratelimit` | 150 | Maximum requests per second |
-| `nuclei.concurrency` | 25 | Number of concurrent Nuclei templates |
-| `nuclei.batch_size` | 10 | Targets per Nuclei batch |
+| `template_path` | xss-headless.yaml | Path to Nuclei template (relative or absolute) |
 
 **Example configuration:**
 ```yaml
 modules:
   xsspop:
     module_threads: 3
+    module_timeout: 30
+    headless_bulk_size: 10
+    headless_concurrency: 10
+    page_timeout: 20
     xss_dialog_timeout: 2s
-
-  # Rate limiting applies to both nuclei and xsspop
-  nuclei:
-    ratelimit: 100
-    concurrency: 25
-    batch_size: 10
 ```
 
 ### Chrome Options

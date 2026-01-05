@@ -60,19 +60,25 @@ full_url = f"{url}{separator}{param_name}=FUZZ"
 
 Nuclei's DAST mode replaces `FUZZ` with actual XSS payloads during testing.
 
-#### 3. Rate Limiting Inheritance
+#### 3. Headless-Specific Rate Limiting
 
-**Challenge:** Avoid configuration duplication between nuclei and xsspop modules.
+**Challenge:** BBOT's nuclei module doesn't expose headless-specific configuration options.
 
-**Solution:** Inherit rate limiting from nuclei module config:
+**Discovery:** Nuclei headless mode uses **different flags** than standard nuclei:
+- Standard: `-rl` (ratelimit), `-c` (concurrency), `-bs` (batch_size)
+- Headless: `-hbs` (headless-bulk-size), `-headc` (headless-concurrency), `-page-timeout` (page load timeout)
+
+**Solution:** Define headless-specific options directly in xsspop module:
 ```python
-nuclei_config = self.scan.config.get("modules", {}).get("nuclei", {})
-self.rate_limit = nuclei_config.get("ratelimit", 150)
-self.concurrency = nuclei_config.get("concurrency", 25)
-self.bulk_size = nuclei_config.get("batch_size", 10)
+options = {
+    "headless_bulk_size": 10,
+    "headless_concurrency": 10,
+    "page_timeout": 20,
+    ...
+}
 ```
 
-**Rationale:** Single source of truth, easier to maintain, consistent behavior across modules.
+**Rationale:** BBOT's nuclei module doesn't support these headless-only flags, so they must be xsspop-specific options.
 
 #### 4. Timeout Handling
 
@@ -135,18 +141,16 @@ description += f"Successful payload: {', '.join(extracted)}."
 ## Configuration Philosophy
 
 ### Module-Specific Options
-- `xss_dialog_timeout`: Template-specific timing
-- `headless_options`: Chrome configuration
-- `template_path`: Template location
+- `headless_bulk_size`: Hosts analyzed in parallel per template (default: 10)
+- `headless_concurrency`: Templates executed in parallel (default: 10)
+- `page_timeout`: Seconds to wait for each page to load (default: 20)
+- `xss_dialog_timeout`: Template-specific timing (default: 2s)
+- `headless_options`: Chrome configuration (default: [])
+- `template_path`: Template location (default: xss-headless.yaml)
 
 ### Universal BBOT Options
 - `module_threads`: Parallel processing (default: 3)
 - `module_timeout`: Per-URL timeout (default: 30s)
-
-### Inherited from Nuclei
-- `ratelimit`: Requests per second
-- `concurrency`: Parallel templates
-- `batch_size`: Targets per batch
 
 ## Nuclei Template Details
 

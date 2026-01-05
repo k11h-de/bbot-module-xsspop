@@ -47,10 +47,12 @@ headless:
       - type: dsl
         dsl:
           - "xss_detected == true"
+          - "regex('^[0-9]+$', xss_detected_message)"
+        condition: and
 
     extractors:
       - type: dsl
         dsl:
           - 'host'
         name: request_url
-# digest: 4a0a00473045022100d81fd5ff109cf4f3a55987beeb65e9e1c8c4f19e9f148dce13539e225357174f02204149d4ccd96b6912c536e537861f9e955baaad78ce29fa8c6823ff2543ce27be:bee0c6dacc675b25297a524a3cfd8ffd
+# digest: 490a0046304402202c22a8c539731029d58700168e898fb10f80158cbd6d2aa8d6fc89bf192c5cd50220373c55bddd66f4cf59ed52c91426dda296c2f73eb311a675c593eb0a8569e0ca:bee0c6dacc675b25297a524a3cfd8ffd

@@ -20,12 +20,18 @@ class xsspop(BaseModule):
     }
 
     options = {
+        "headless_bulk_size": 10,
+        "headless_concurrency": 10,
+        "page_timeout": 20,
         "xss_dialog_timeout": "2s",
         "headless_options": [],
         "template_path": "xss-headless.yaml",  # Path to the nuclei template
     }
 
     options_desc = {
+        "headless_bulk_size": "Maximum number of hosts analyzed in parallel per template",
+        "headless_concurrency": "Maximum number of headless templates executed in parallel",
+        "page_timeout": "Seconds to wait for each page to load in headless mode",
         "xss_dialog_timeout": "Maximum time to wait for alert dialog (e.g., '2s', '5s')",
         "headless_options": "Additional Chrome options for headless mode (e.g., ['--disable-gpu', '--no-sandbox'])",
         "template_path": "Path to the xss-headless.yaml Nuclei template (relative or absolute)",
@@ -63,19 +69,17 @@ class xsspop(BaseModule):
         self.template_path = str(template_file.resolve())
         self.info(f"Using Nuclei template: {self.template_path}")
 
-        # Get rate limiting configuration from nuclei module settings
-        nuclei_config = self.scan.config.get("modules", {}).get("nuclei", {})
-        self.rate_limit = nuclei_config.get("ratelimit", 150)
-        self.concurrency = nuclei_config.get("concurrency", 25)
-        self.bulk_size = nuclei_config.get("batch_size", 10)
-
         # Get xsspop-specific configuration
+        self.headless_bulk_size = self.config.get("headless_bulk_size")
+        self.headless_concurrency = self.config.get("headless_concurrency")
+        self.page_timeout = self.config.get("page_timeout")
         self.dialog_timeout = self.config.get("xss_dialog_timeout")
         self.headless_options = self.config.get("headless_options")
 
         self.verbose(
-            f"Configuration: rate_limit={self.rate_limit}, concurrency={self.concurrency}, "
-            f"bulk_size={self.bulk_size}, dialog_timeout={self.dialog_timeout}"
+            f"Configuration: headless_bulk_size={self.headless_bulk_size}, "
+            f"headless_concurrency={self.headless_concurrency}, page_timeout={self.page_timeout}s, "
+            f"dialog_timeout={self.dialog_timeout}"
         )
 
         return True
@@ -159,9 +163,9 @@ class xsspop(BaseModule):
             self.nuclei_path,
             "-u", url,
             "-t", self.template_path,
-            "-rl", str(self.rate_limit),
-            "-bs", str(self.bulk_size),
-            "-c", str(self.concurrency),
+            "-hbs", str(self.headless_bulk_size),
+            "-headc", str(self.headless_concurrency),
+            "-page-timeout", str(self.page_timeout),
             "-V", f"xss_dialog_timeout={self.dialog_timeout}",
             "-silent",
             "-headless",

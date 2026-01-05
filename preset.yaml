@@ -19,17 +19,16 @@ config:
       module_threads: 3
       # Current: 10 payloads × 2s timeout + 10s buffer  = 30s
       module_timeout: 30
-      # timeout for the nuclei waitdialog
-      xss_dialog_timeout: 2s
+      # Nuclei headless-specific rate limiting
+      headless_bulk_size: 10    # Max hosts analyzed in parallel per template
+      headless_concurrency: 10  # Max templates executed in parallel
+      page_timeout: 20          # Seconds to wait for each page to load
+      # XSS detection settings
+      xss_dialog_timeout: 2s    # Timeout for the nuclei waitdialog action, used in the nuclei template
       # Chrome options (uncomment as needed)
       headless_options:
         - --ignore-certificate-errors
-
-    # # Rate limiting inherited from nuclei module (optional)
-    # nuclei:
-    #   ratelimit: 100
-    #   concurrency: 25
-    #   batch_size: 10
+        # - --proxy-server=socks5://localhost:3128"
 
 conditions:
   - |
