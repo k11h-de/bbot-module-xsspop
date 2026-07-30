@@ -5,7 +5,9 @@ module_dirs:
 
 modules:
   - http
+  - lightfuzz
   - paramminer_getparams
+  - hunt
   - reflected_parameters
   - portfilter
   - xsspop
@@ -14,6 +16,9 @@ config:
   url_querystring_remove: False
   url_querystring_collapse: False
   modules:
+    lightfuzz:
+      enabled_submodules: [xss]
+      disable_post: True
     xsspop:
       # Process multiple FINDING events in parallel (3 concurrent nuclei instances)
       module_threads: 3
