@@ -5,10 +5,10 @@ module_dirs:
 
 modules:
   - http
-  - xsspop
   - paramminer_getparams
   - reflected_parameters
   - portfilter
+  - xsspop
 
 config:
   url_querystring_remove: False
