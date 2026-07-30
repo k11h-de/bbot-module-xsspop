@@ -4,7 +4,7 @@ This document records the development process, key decisions, and architecture o
 
 ## Project Overview
 
-**Goal:** Create a custom BBOT module that validates reflected parameter findings by executing XSS payloads via Nuclei's headless browser detection, converting unconfirmed FINDING events into confirmed VULNERABILITY events.
+**Goal:** Create a custom BBOT module that validates reflected parameter findings by executing XSS payloads via Nuclei's headless browser detection, converting unconfirmed FINDING events into confirmed FINDING events (severity HIGH, confidence CONFIRMED).
 
 **Development Date:** 2025-12-18
 **Author:** @k11h
@@ -16,13 +16,14 @@ This document records the development process, key decisions, and architecture o
 
 1. **Event Flow:**
    - Consumes: `FINDING` events from `reflected_parameters` module
-   - Produces: `VULNERABILITY` events (HIGH severity) for confirmed XSS
+   - Produces: confirmed `FINDING` events (severity HIGH, confidence CONFIRMED) for XSS
    - Processing: Executes Nuclei with headless Chrome to validate XSS
+   - Note: BBOT 3.0 removed the `VULNERABILITY` event type entirely
 
-2. **Module Type:** Active, aggressive scanning module with flags: `active`, `aggressive`, `web-thorough`
+2. **Module Type:** Active scanning module with flags: `active`, `loud`, `invasive`, `web-heavy` (BBOT 3.0 removed `aggressive` and renamed `web-thorough` → `web-heavy`; every module must declare `safe`/`loud`/`invasive`)
 
 3. **Dependencies:**
-   - BBOT 2.7+
+   - BBOT 3.0+
    - Nuclei 3.6+ (installed by BBOT)
    - Chromium (auto-installed via `deps_apt`)
 
@@ -123,7 +124,7 @@ Removed `fuzzing_mode` and `stop_at_first_match` as template variables - set dir
 
 #### 7. Vulnerability URL Preservation
 
-**Challenge:** BBOT normalizes URL fields, stripping query parameters from VULNERABILITY events.
+**Challenge:** BBOT normalizes URL fields, stripping query parameters from FINDING events.
 
 **Solution:** Include full payload URL in description field:
 ```python
@@ -141,6 +142,19 @@ description += f"Successful payload: {', '.join(extracted)}."
 ## Configuration Philosophy
 
 ### Module-Specific Options
+
+BBOT 3.0 replaced the legacy `options`/`options_desc` dicts with a pydantic schema:
+
+```python
+from bbot.core.config.models import BaseModuleConfig, Field
+
+class Config(BaseModuleConfig):
+    headless_bulk_size: int = Field(10, description="...")
+    ...
+```
+
+The universal options `module_threads`, `module_timeout`, and `batch_size` are declared on `BaseModuleConfig` and remain valid in presets without redeclaration. Config values are still read via `self.config.get("option_name")`.
+
 - `headless_bulk_size`: Hosts analyzed in parallel per template (default: 10)
 - `headless_concurrency`: Templates executed in parallel (default: 10)
 - `page_timeout`: Seconds to wait for each page to load (default: 20)
@@ -183,10 +197,10 @@ description += f"Successful payload: {', '.join(extracted)}."
 **Successful Detection:**
 ```
 [FINDING] Parameter [searchTerm] reflected in response body
-[VULNERABILITY] Confirmed XSS vulnerability: payload=\'-alert(5)//
+[FINDING] Severity: [HIGH] Confidence: [CONFIRMED] Confirmed XSS vulnerability detected via headless browser alert dialog
 ```
 
-**Validation:** Module successfully converts reflected parameter findings into confirmed XSS vulnerabilities via headless browser alert detection.
+**Validation:** Module successfully converts reflected parameter findings into confirmed XSS findings via headless browser alert detection.
 
 ## Known Issues & Limitations
 
@@ -216,6 +230,11 @@ description += f"Successful payload: {', '.join(extracted)}."
 6. **Chrome Options:** Added `headless_options` for launcher tuning
 7. **Timeout Optimization:** Switched to BBOT native `module_timeout`
 8. **Documentation:** Comprehensive README with examples and troubleshooting
+9. **BBOT 3.0 Migration (2026-07-30):** Migrated to BBOT 3.0 module API
+   - `options`/`options_desc` dicts → `class Config(BaseModuleConfig)` pydantic schema
+   - Flags: `aggressive` removed → `loud` + `invasive`; `web-thorough` → `web-heavy`
+   - `VULNERABILITY` event type removed → `FINDING` with required `name` + `confidence` fields (FINDING data validated against fixed allowlist)
+   - Preset: `httpx` module → `http`; `spider-intense` → `spider-heavy` in condition warning
 
 ### Refinements
 

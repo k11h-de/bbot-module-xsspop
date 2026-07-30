@@ -1,41 +1,43 @@
 """
 XSSPop Module for BBOT
 Validates reflected parameter findings by testing XSS payloads using headless browser detection.
-Consumes FINDING events from reflected_parameters and emits VULNERABILITY events for confirmed XSS.
+Consumes FINDING events from reflected_parameters and emits confirmed FINDING events (severity HIGH, confidence CONFIRMED) for XSS.
 """
 
 import json
 from pathlib import Path
 from bbot.modules.base import BaseModule
+from bbot.core.config.models import BaseModuleConfig, Field
 
 
 class xsspop(BaseModule):
     watched_events = ["FINDING"]
-    produced_events = ["VULNERABILITY"]
-    flags = ["active", "aggressive", "web-thorough"]
+    produced_events = ["FINDING"]
+    flags = ["active", "loud", "invasive", "web-heavy"]
     meta = {
         "description": "Validates reflected parameters for XSS vulnerabilities using Nuclei headless browser detection",
         "created_date": "2025-12-18",
         "author": "@k11h",
     }
 
-    options = {
-        "headless_bulk_size": 10,
-        "headless_concurrency": 10,
-        "page_timeout": 20,
-        "xss_dialog_timeout": "2s",
-        "headless_options": [],
-        "template_path": "xss-headless.yaml",  # Path to the nuclei template
-    }
-
-    options_desc = {
-        "headless_bulk_size": "Maximum number of hosts analyzed in parallel per template",
-        "headless_concurrency": "Maximum number of headless templates executed in parallel",
-        "page_timeout": "Seconds to wait for each page to load in headless mode",
-        "xss_dialog_timeout": "Maximum time to wait for alert dialog (e.g., '2s', '5s')",
-        "headless_options": "Additional Chrome options for headless mode (e.g., ['--disable-gpu', '--no-sandbox'])",
-        "template_path": "Path to the xss-headless.yaml Nuclei template (relative or absolute)",
-    }
+    class Config(BaseModuleConfig):
+        headless_bulk_size: int = Field(
+            10, description="Maximum number of hosts analyzed in parallel per template"
+        )
+        headless_concurrency: int = Field(
+            10, description="Maximum number of headless templates executed in parallel"
+        )
+        page_timeout: int = Field(20, description="Seconds to wait for each page to load in headless mode")
+        xss_dialog_timeout: str = Field(
+            "2s", description="Maximum time to wait for alert dialog (e.g., '2s', '5s')"
+        )
+        headless_options: list[str] = Field(
+            default_factory=list,
+            description="Additional Chrome options for headless mode (e.g., ['--disable-gpu', '--no-sandbox'])",
+        )
+        template_path: str = Field(
+            "xss-headless.yaml", description="Path to the xss-headless.yaml Nuclei template (relative or absolute)"
+        )
 
     deps_apt = ["chromium"]  # Required for headless browser testing
 
@@ -137,9 +139,9 @@ class xsspop(BaseModule):
         # Build and execute nuclei command
         vulnerabilities = await self.execute_nuclei(full_url, event)
 
-        # Emit VULNERABILITY events for confirmed XSS
+        # Emit confirmed FINDING events for confirmed XSS
         for vuln in vulnerabilities:
-            await self.emit_vulnerability(vuln, event)
+            await self.emit_finding(vuln, event)
 
     def extract_parameter_name(self, description):
         """
@@ -215,7 +217,10 @@ class xsspop(BaseModule):
                 # Extract vulnerability details
                 template_id = result.get("template-id", "unknown")
                 matcher_name = result.get("matcher-name", "")
-                severity = result.get("info", {}).get("severity", "HIGH").upper()
+                severity = result.get("info", {}).get("severity", "high").upper()
+                # BBOT 3.0 FINDING severities: INFO, LOW, MEDIUM, HIGH, CRITICAL
+                if severity not in ("INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"):
+                    severity = "HIGH"
                 matched_at = result.get("matched-at", url)
                 host = result.get("host", parent_event.data.get("host", ""))
                 extracted = result.get("extracted-results", [])
@@ -248,23 +253,27 @@ class xsspop(BaseModule):
 
         return vulnerabilities
 
-    async def emit_vulnerability(self, vuln_data, parent_event):
+    async def emit_finding(self, vuln_data, parent_event):
         """
-        Emit a VULNERABILITY event for confirmed XSS
+        Emit a confirmed FINDING event for XSS (BBOT 3.0 removed the VULNERABILITY event type)
         """
-        # Create vulnerability data structure
+        # Create finding data structure
         # Note: Include the full URL with payload in the description since bbot may normalize the URL field
+        # FINDING data is validated against a fixed allowlist:
+        # name, severity, confidence, description are required; host, url are optional
         data = {
+            "name": "Reflected XSS",
             "severity": vuln_data["severity"],
+            "confidence": "CONFIRMED",
             "host": vuln_data["host"],
             "url": vuln_data["url"],
             "description": vuln_data["description"],
         }
 
-        # Emit VULNERABILITY event with parent relationship
+        # Emit FINDING event with parent relationship
         await self.emit_event(
             data,
-            "VULNERABILITY",
+            "FINDING",
             parent=parent_event,
             context=f"XSS confirmed via headless browser testing (Template: {vuln_data['template_id']})",
         )
