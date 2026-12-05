@@ -4,7 +4,7 @@
 [![BBOT](https://img.shields.io/badge/BBOT-3.0+-green.svg)](https://github.com/blacklanternsecurity/bbot)
 [![Nuclei](https://img.shields.io/badge/Nuclei-3.6+-orange.svg)](https://github.com/projectdiscovery/nuclei)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Maintained](https://img.shields.io/badge/maintained-yes-brightgreen.svg)](https://github.com/yourusername/bbot-module-xsspop)
+[![Maintained](https://img.shields.io/badge/maintained-yes-brightgreen.svg)](https://github.com/k11h-de/bbot-module-xsspop)
 
 A BBOT module that validates findings from the reflected_parameter module by testing XSS payloads using Nuclei's headless browser detection. Checks unconfirmed FINDING events and turns them into confirmed FINDING events (HIGH severity, CONFIRMED confidence) when XSS alert pops.
 
@@ -38,7 +38,7 @@ pipx install bbot
 1. Clone the repository:
 ```bash
 cd ~/tools
-git clone https://github.com/yourusername/bbot-module-xsspop.git xsspop
+git clone https://github.com/k11h-de/bbot-module-xsspop.git xsspop
 cd xsspop
 ```
 
